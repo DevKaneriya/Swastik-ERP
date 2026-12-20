@@ -1,0 +1,206 @@
+<form class="editor" ngNativeValidate (ngSubmit)="submit()">
+  <h2>
+    {{ action || (edit().master || edit().order ? 'Edit' : 'New') }}
+    {{ edit().order?.number || edit().section.single || 'shipment' }}
+  </h2>
+  @if (posting) {
+    <p>Enter whole units. Use zero to skip a line.</p>
+    @for (line of edit().order!.lines; track line.id) {
+      <label
+        >{{ line.sku }} · {{ +line.quantity - +(line.received ?? line.dispatched ?? 0) }} remaining
+        <input
+          type="number"
+          min="0"
+          step="1"
+          required
+          [name]="'post' + line.id"
+          [(ngModel)]="amounts[line.id]"
+      /></label>
+      @if (action === 'receive') {
+        <details>
+          <summary>Batch &amp; inspection</summary>
+          <label>Batch<input [name]="'batch' + line.id" [(ngModel)]="batches[line.id]" /></label>
+          <label
+            >Expiry<input type="date" [name]="'expiry' + line.id" [(ngModel)]="expiry[line.id]"
+          /></label>
+          <label
+            >Units on hold<input
+              type="number"
+              min="0"
+              [name]="'held' + line.id"
+              [(ngModel)]="held[line.id]"
+          /></label>
+        </details>
+      }
+    }
+  } @else if (action === 'deliver') {
+    <label>Carrier reference<input name="carrier" [(ngModel)]="carrier" maxlength="100" /></label>
+    <label>Proof of delivery<input name="proof" [(ngModel)]="proof" maxlength="300" /></label>
+  } @else if (
+    action === 'failed' || action === 'reject' || action === 'close' || action === 'override'
+  ) {
+    @if (action === 'override') {
+      <p>Override the customer credit limit and reserve stock? This approval is recorded.</p>
+    }
+    <label>Reason<input name="reason" required [(ngModel)]="reason" /></label>
+  } @else if (action) {
+    <p>
+      {{
+        action === 'backorder'
+          ? 'Place this order on backorder without reserving stock?'
+          : action === 'confirm'
+            ? 'Reserve every line from available stock?'
+            : action === 'cancel'
+              ? 'Cancel the outstanding quantities? Posted stock movements will be preserved.'
+              : action === 'deliver'
+                ? 'Confirm delivery without changing stock again?'
+                : action === 'archive'
+                  ? 'Keep this record in history and stop using it for new orders?'
+                  : 'Approve this purchase for receiving?'
+      }}
+    </p>
+  } @else if (isOrder) {
+    <div class="fields">
+      <label
+        >{{ purchase ? 'Supplier' : 'Customer'
+        }}<select name="party" required [(ngModel)]="party">
+          @for (row of choices(partyType); track row.id) {
+            <option [ngValue]="row.id">{{ row.name }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Warehouse<select name="warehouse" required [(ngModel)]="warehouse">
+          @for (row of choices('warehouses'); track row.id) {
+            <option [ngValue]="row.id">{{ row.name }}</option>
+          }
+        </select></label
+      >
+      @if (purchase) {
+        <label>Promised date<input type="date" name="date" [(ngModel)]="date" /></label>
+      }
+    </div>
+    @for (line of lines; track line; let i = $index) {
+      <div class="fields line">
+        <label
+          >SKU<select required [name]="'sku' + i" [(ngModel)]="line.variant">
+            @for (row of choices('variants'); track row.id) {
+              <option [ngValue]="row.id">{{ row.sku }} · {{ row.name }}</option>
+            }
+          </select></label
+        >
+        <label
+          >Units<input
+            required
+            min="1"
+            step="1"
+            type="number"
+            [name]="'quantity' + i"
+            [(ngModel)]="line.quantity"
+        /></label>
+        <label
+          >Unit price (₹)<input
+            required
+            inputmode="decimal"
+            pattern="[0-9]+([.][0-9]{1,2})?"
+            [name]="'price' + i"
+            [(ngModel)]="line.unit_price"
+        /></label>
+        @for (price of prices(line.variant); track price.id) {
+          <button type="button" (click)="line.unit_price = price.amount!">
+            {{ price.name }} · ₹{{ price.amount }}
+          </button>
+        }
+        @if (lines.length > 1) {
+          <button type="button" (click)="lines.splice(i, 1)">Remove</button>
+        }
+      </div>
+    }
+    <button type="button" (click)="add()">Add line</button>
+    @if (
+      !choices('variants').length || !choices('warehouses').length || !choices(partyType).length
+    ) {
+      <p>Set up an active SKU, warehouse and {{ purchase ? 'supplier' : 'customer' }} first.</p>
+    }
+  } @else {
+    @if (path !== 'variants') {
+      <label>Name<input name="name" required [(ngModel)]="name" /></label>
+    }
+    @if (path === 'customers' || path === 'suppliers') {
+      <label>Address<input name="address" [(ngModel)]="address" /></label>
+      <label>Email<input type="email" name="email" [(ngModel)]="email" /></label>
+      <label>Phone<input name="phone" [(ngModel)]="phone" /></label>
+      <label
+        >Payment terms (days)<input required type="number" min="0" name="terms" [(ngModel)]="terms"
+      /></label>
+      @if (path === 'customers' && api.company()?.role === 'owner') {
+        <label
+          >Credit limit (INR, blank for unlimited)<input
+            name="limit"
+            inputmode="decimal"
+            [(ngModel)]="limit"
+        /></label>
+      }
+    }
+    @if (path === 'products') {
+      <label>Category<input name="category" [(ngModel)]="category" /></label
+      ><label>Brand<input name="brand" [(ngModel)]="brand" /></label>
+    }
+    @if (path === 'variants' || (path === 'products' && !edit().master)) {
+      @if (path === 'variants' && !edit().master) {
+        <label
+          >Product<select required name="product" [(ngModel)]="product">
+            @for (row of choices('products'); track row.id) {
+              <option [ngValue]="row.id">{{ row.name }}</option>
+            }
+          </select></label
+        >
+      }
+      <label>SKU<input name="sku" required [(ngModel)]="sku" /></label>
+      @if (path === 'variants') {
+        <label
+          >Low-stock threshold<input
+            name="threshold"
+            type="number"
+            min="0"
+            required
+            [(ngModel)]="threshold" /></label
+        ><label>Barcode<input name="barcode" [(ngModel)]="barcode" /></label>
+      }
+      @if (!edit().master) {
+        <label
+          >Unit<select required name="unit" [(ngModel)]="unit">
+            @for (row of choices('units'); track row.id) {
+              <option [ngValue]="row.id">{{ row.name }}</option>
+            }
+          </select></label
+        >
+        @if (!choices('units').length) {
+          <p>Create a unit first.</p>
+        }
+      }
+    }
+    @if (path === 'warehouses' && !edit().master) {
+      <label
+        >Branch<select required name="branch" [(ngModel)]="branch">
+          @for (row of choices('branches'); track row.id) {
+            <option [ngValue]="row.id">{{ row.name }}</option>
+          }
+        </select></label
+      >
+    }
+  }
+  @if (error()) {
+    <p role="alert">{{ error() }}</p>
+  }
+  <div class="flex gap-3">
+    <button class="primary" [disabled]="busy()">
+      {{ busy() ? 'Saving…' : action || 'Save' }}</button><button
+      type="button"
+      [disabled]="busy()"
+      (click)="closed.emit()"
+    >
+      Back
+    </button>
+  </div>
+</form>

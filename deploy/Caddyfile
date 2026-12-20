@@ -1,0 +1,4 @@
+{$ERP_HOST} {
+    encode gzip
+    reverse_proxy 127.0.0.1:{$ERP_PORT:18081}
+}

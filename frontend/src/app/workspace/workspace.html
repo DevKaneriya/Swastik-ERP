@@ -1,0 +1,340 @@
+<div class="shell">
+  <aside [class.expanded]="menu">
+    <div class="brand"><img src="mark.svg" alt="" width="26" height="26" />Swastik ERP</div>
+    <nav aria-label="Operations">
+      @for (item of nav; track item.path; let i = $index) {
+        @if (item.group !== nav[i - 1]?.group) {
+          <h3>{{ item.group }}</h3>
+        }
+        <button [class.selected]="item === current()" (click)="go(item)">{{ item.title }}</button>
+      }
+    </nav>
+  </aside>
+  <header>
+    <button class="toggle" (click)="menu = !menu">{{ menu ? 'Close' : 'Menu' }}</button>
+    <strong>{{ company().name }}</strong>
+    @for (branch of branches(); track branch.id) {
+      <span>{{ branch.name }}</span>
+    }
+    <span class="grow"></span
+    ><span class="identity">{{ api.user()?.username }} · {{ company().role }}</span>
+    <button (click)="switchCompany.emit()">Switch company</button
+    ><button (click)="signOut.emit()">Sign out</button>
+  </header>
+  <main class="sheet">
+    @if (current().path === 'reports') {
+      <app-reports (follow)="follow($event.path, $event.number)" />
+    } @else if (operation; as panel) {
+      @for (view of [panel]; track view.path) {
+        <app-register [screen]="view" (follow)="follow($event.path, $event.number)" />
+      }
+    } @else if (editor(); as edit) {
+      <app-editor [edit]="edit" (saved)="saved($event)" (closed)="editor.set(null)" />
+    } @else {
+      <div class="flex flex-wrap gap-3 items-center justify-between">
+        <h1>{{ current().title }}</h1>
+        @if (current().single && canEdit) {
+          <button class="primary" (click)="open()">New {{ current().single }}</button>
+        }
+      </div>
+      @if (owner && current().path === 'products') {
+        <app-import-products (done)="saved($event)" />
+      }
+      @if (notice()) {
+        <p role="status">{{ notice() }}</p>
+      }
+      <form (ngSubmit)="load()" class="tools flex gap-2 items-center">
+        <input
+          type="search"
+          aria-label="Search"
+          placeholder="Search {{ current().title.toLowerCase() }}"
+          name="search"
+          [(ngModel)]="search"
+        />
+        <button>Search</button><button type="button" (click)="search = ''; load()">Reset</button>
+      </form>
+      @if (busy()) {
+        <mat-progress-bar mode="indeterminate" aria-label="Loading" />
+      }
+      @if (error()) {
+        <p role="alert">{{ error() }} <button (click)="load(page)">Retry</button></p>
+      }
+      @if (result(); as data) {
+        @if (!data.count) {
+          <section class="empty">
+            <h2>{{ search ? 'No matches' : 'No ' + current().title.toLowerCase() + ' yet' }}</h2>
+            @if (search) {
+              <p>Try another search or reset the filter.</p>
+            } @else if (current().path === 'inventory/balances') {
+              <p>Stock appears here when goods are received against an approved purchase order.</p>
+              @if (owner) {
+                <button (click)="reviewUnits()">Review units</button>
+              }
+            } @else if (current().path === 'inventory/movements') {
+              <p>Posted receipts and dispatches will appear here.</p>
+            } @else if (current().path === 'receipts' || current().path === 'shipments') {
+              <p>Post quantities from the corresponding order to see them here.</p>
+            }
+          </section>
+        } @else if (isOrder) {
+          @for (order of orders; track order.id) {
+            <article>
+              <div class="flex flex-wrap gap-3 items-center">
+                <h2>{{ order.number }}</h2>
+                <span class="state">{{ order.status.replaceAll('_', ' ') }}</span>
+                <span class="grow"></span>
+                @if (order.status === 'draft' && canEdit) {
+                  <button (click)="open({ order })">Edit</button>
+                }
+                @for (action of actions(order); track action; let first = $first) {
+                  <button [class.primary]="first" (click)="open({ order, action })">
+                    {{ action }}
+                  </button>
+                }
+              </div>
+              <p>
+                {{ order.party }} · {{ order.location }} {{ order.address }}
+                {{ order.promised_date }} {{ order.reason }}
+              </p>
+              <div class="scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>SKU</th>
+                      <th class="num">Ordered</th>
+                      @if (company().role !== 'warehouse') {
+                        <th class="num">Price (₹)</th>
+                      }
+                      <th class="num">{{ order.supplier ? 'Received' : 'Dispatched' }}</th>
+                      @if (!order.supplier) {
+                        <th class="num">Reserved</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (line of order.lines; track line.id) {
+                      <tr>
+                        <td>
+                          <code>{{ line.sku }}</code>
+                        </td>
+                        <td class="num">{{ +line.quantity }}</td>
+                        @if (line.unit_price !== undefined) {
+                          <td class="num">{{ line.unit_price }}</td>
+                        }
+                        <td class="num">{{ +(line.received ?? line.dispatched ?? 0) }}</td>
+                        @if (!order.supplier) {
+                          <td class="num">{{ +(line.reserved ?? 0) }}</td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </article>
+          }
+        } @else {
+          <div class="scroll">
+            <table [class.stock]="current().path === 'inventory/balances'">
+              @switch (current().path) {
+                @case ('inventory/balances') {
+                  <thead>
+                    <tr>
+                      <th>SKU</th>
+                      <th>Warehouse</th>
+                      <th class="num">On hand</th>
+                      <th class="num">Reserved</th>
+                      <th class="num">Unavailable</th>
+                      <th class="num">Available</th>
+                      @if (owner || company().role === 'accountant') {
+                        <th class="num">Avg. cost (₹)</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (b of balances; track b.id) {
+                      <tr>
+                        <td>
+                          <code>{{ b.sku }}</code>
+                        </td>
+                        <td data-label="Warehouse">{{ b.location }}</td>
+                        <td class="num" data-label="On hand">{{ +b.on_hand }}</td>
+                        <td class="num" data-label="Reserved">{{ +b.reserved }}</td>
+                        <td class="num" data-label="Unavailable">{{ +b.unavailable }}</td>
+                        <td class="num available" data-label="Available">
+                          {{ +b.available }}
+                          @if (b.low_stock && +b.available <= b.low_stock) {
+                            <small>Low stock</small>
+                          }
+                        </td>
+                        @if (b.average_cost !== undefined) {
+                          <td class="num" data-label="Avg. cost (₹)">
+                            {{ b.average_cost | number: '1.2-6' }}
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                }
+                @case ('inventory/movements') {
+                  <thead>
+                    <tr>
+                      <th>Posted (IST)</th>
+                      <th>Source</th>
+                      <th>SKU</th>
+                      <th>Warehouse</th>
+                      <th class="num">Units</th>
+                      @if (owner || company().role === 'accountant') {
+                        <th class="num">Cost (₹)</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (m of movements; track m.id) {
+                      <tr>
+                        <td>{{ m.occurred_at | date: 'dd MMM y, HH:mm' : '+0530' }}</td>
+                        <td>
+                          <button
+                            class="reference"
+                            (click)="
+                              follow(
+                                m.document.startsWith('TR-')
+                                  ? 'transfers'
+                                  : m.document.startsWith('RET-')
+                                    ? 'returns'
+                                    : m.document.startsWith('Count ')
+                                      ? 'counts'
+                                      : m.quantity.startsWith('-')
+                                        ? 'shipments'
+                                        : 'receipts',
+                                m.document.startsWith('Count ') ? '' : m.document
+                              )
+                            "
+                          >
+                            {{ m.document }}
+                          </button>
+                        </td>
+                        <td>{{ m.sku }}</td>
+                        <td>{{ m.location }}</td>
+                        <td class="num">{{ +m.quantity }}</td>
+                        @if (m.unit_cost !== undefined) {
+                          <td class="num">{{ m.unit_cost | number: '1.2-6' }}</td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                }
+                @case ('receipts')
+                @case ('shipments') {
+                  <thead>
+                    <tr>
+                      <th>Document</th>
+                      <th>Posted (IST)</th>
+                      <th>Order</th>
+                      <th>Lines</th>
+                      <th>Fulfilment</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (doc of postings; track doc.id) {
+                      <tr>
+                        <td>
+                          {{ doc.number }}
+                          @if (canShip && current().path === 'shipments') {
+                            <button class="reference" (click)="manifest(doc.id)">
+                              Packing manifest
+                            </button>
+                          }
+                        </td>
+                        <td>{{ doc.posted_at | date: 'dd MMM y, HH:mm' : '+0530' }}</td>
+                        <td>
+                          <button
+                            class="reference"
+                            (click)="
+                              follow(
+                                current().path === 'receipts' ? 'purchase-orders' : 'sales-orders',
+                                doc.order_number
+                              )
+                            "
+                          >
+                            {{ doc.order_number }}
+                          </button>
+                        </td>
+                        <td>
+                          @for (line of doc.lines; track line.order_line) {
+                            <div>{{ line.sku }} · {{ +line.quantity }} units</div>
+                          }
+                        </td>
+                        <td>
+                          @if (current().path === 'receipts') {
+                            Received
+                          } @else if (doc.delivered_at) {
+                            <span>Delivered</span> {{ doc.carrier_reference }} {{ doc.proof }}
+                          } @else if (canShip) {
+                            {{ doc.failure }}
+                            <button (click)="open({ shipment: doc.id, action: 'failed' })">
+                              Report failure
+                            </button>
+                            <button (click)="open({ shipment: doc.id, action: 'deliver' })">
+                              Confirm delivery
+                            </button>
+                          } @else {
+                            Dispatched
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                }
+                @default {
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>Reference</th>
+                      <th>Status</th>
+                      <th></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of masters; track row.id) {
+                      <tr>
+                        <td>{{ row.name }}</td>
+                        <td>
+                          {{ row.skus?.join(', ') || row.sku || row.address || '#' + row.id }}
+                        </td>
+                        <td>{{ row.active ? 'Active' : 'Archived' }}</td>
+                        <td class="num">
+                          @if (current().path === 'variants') {
+                            <button (click)="printLabel(row)">Barcode label</button>
+                          }
+                          @if (row.active && canEdit) {
+                            <button (click)="open({ master: row })">Edit</button>
+                            @if (owner) {
+                              <button (click)="open({ master: row, action: 'archive' })">
+                                Archive
+                              </button>
+                            }
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                }
+              }
+            </table>
+          </div>
+        }
+        @if (data.next || data.previous) {
+          <footer class="flex items-center justify-between">
+            <button [disabled]="!data.previous" (click)="load(page - 1)">Previous</button>Page
+            {{ page }} · {{ data.count }} total<button
+              [disabled]="!data.next"
+              (click)="load(page + 1)"
+            >
+              Next
+            </button>
+          </footer>
+        }
+      }
+    }
+  </main>
+</div>

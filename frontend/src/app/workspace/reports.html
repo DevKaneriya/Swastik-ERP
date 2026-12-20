@@ -1,0 +1,204 @@
+<h1>Reports</h1>
+<details class="my-4">
+  <summary>Saved views and schedules</summary>
+  @for (view of saved(); track view.id) {
+    <div class="flex items-center gap-3 flex-wrap my-2">
+      <button [disabled]="busy() || !kinds.includes(view.filters['kind'])" (click)="open(view)">
+        {{ view.name }}
+      </button>
+      <span>{{ view.frequency }} · Last checked: {{ view.last_run || '—' }}</span
+      ><button (click)="forget(view)">Remove</button>
+    </div>
+  } @empty {
+    <p>No saved views yet.</p>
+  }
+  @if (data() && !answer) {
+    <form class="flex gap-3 items-end flex-wrap" ngNativeValidate (ngSubmit)="save()">
+      <label>View name<input required maxlength="80" name="name" [(ngModel)]="name" /></label>
+      <label
+        >Schedule<select name="frequency" [(ngModel)]="frequency">
+          <option value="manual">Manual</option>
+          <option value="daily">Daily</option>
+          <option value="weekly">Weekly</option>
+        </select></label
+      >
+      <button>Save current result filters</button>
+    </form>
+    <p>
+      Using the same name replaces your saved filters. Scheduled checks notify you in the app when
+      the report job runs.
+    </p>
+  }
+</details>
+<form class="flex flex-wrap items-end gap-3 my-5" ngNativeValidate (ngSubmit)="run()">
+  <label
+    >Report<select name="report" [(ngModel)]="kind" [disabled]="busy()" (ngModelChange)="change()">
+      @for (k of kinds; track k) {
+        <option [value]="k">{{ label(k) }}</option>
+      }
+    </select></label
+  >
+  @if (!['forecast', 'people', 'work'].includes(kind)) {
+    @if (kind !== 'balance_sheet') {
+      <label>From<input type="date" name="start" [(ngModel)]="filters['start']" /></label>
+    }
+    <label>Through<input type="date" name="end" [(ngModel)]="filters['end']" /></label>
+  }
+  @if (['receivables', 'payables', 'purchases', 'sales'].includes(kind)) {
+    <label>Party<input name="party" [(ngModel)]="filters['party']" /></label>
+  }
+  @if (stock || kind === 'purchases') {
+    <label>SKU<input name="sku" [(ngModel)]="filters['sku']" /></label>
+  }
+  @if (stock) {
+    <label
+      >Branch<select name="branch" [(ngModel)]="filters['branch']">
+        <option value="">All</option>
+        @for (b of branches(); track b.id) {
+          <option [value]="b.id">{{ b.name }}</option>
+        }
+      </select></label
+    >
+    <label
+      >Warehouse<select name="warehouse" [(ngModel)]="filters['warehouse']">
+        <option value="">All</option>
+        @for (w of warehouses(); track w.id) {
+          <option [value]="w.id">{{ w.name }}</option>
+        }
+      </select></label
+    >
+  }
+  @if (kind === 'forecast') {
+    <label
+      >Lead time (days)<input
+        type="number"
+        name="lead"
+        min="1"
+        max="365"
+        placeholder="7"
+        [(ngModel)]="filters['lead']"
+    /></label>
+  }
+  <button class="primary" [disabled]="busy()">Run report</button
+  ><button type="button" (click)="change()" [disabled]="busy()">Reset</button>
+</form>
+@if (finance) {
+  @if (assistant()) {
+    <form class="flex gap-2 flex-wrap items-end my-4" (ngSubmit)="run(true)">
+      <label class="grow"
+        >Ask about this company · all dates<input
+          required
+          name="question"
+          list="questions"
+          [(ngModel)]="question" /></label
+      ><datalist id="questions">
+        @for (
+          q of [
+            'Who still owes us money?',
+            'Who do we owe?',
+            'Draft reminders',
+            'Show unusual payments',
+            'Show sales margin',
+          ];
+          track q
+        ) {
+          <option [value]="q"></option>
+        }</datalist
+      ><button [disabled]="busy()">Ask</button>
+    </form>
+  } @else if (!busy()) {
+    <p>Offline assistant disabled. Reports remain available.</p>
+  }
+}
+@if (busy()) {
+  <p role="status">Reading records…</p>
+}
+@if (error()) {
+  <p role="alert">{{ error() }}</p>
+}
+@if (data(); as d) {
+  <div class="flex gap-2 flex-wrap items-center">
+    <h2 class="grow">{{ label(d.kind) }} · {{ d.company }}</h2>
+    @if (!answer) {
+      @for (ext of ['csv', 'xlsx', 'pdf']; track ext) {
+        <button (click)="download(ext)">{{ ext.toUpperCase() }}</button>
+      }
+    }
+  </div>
+  @if (applied.length) {
+    <p>
+      Applied filters:
+      @for (entry of applied; track entry[0]) {
+        {{ label(entry[0]) }}: {{ entry[1] }} ·
+      }
+    </p>
+  }
+  @if (d.kind === 'trial') {
+    <p>Posted debit and credit activity during the selected period, including reversals.</p>
+  }
+  @if (d.kind === 'attendance') {
+    <p>
+      Shifts by clock-in date. Shifts longer than 12 hours are flagged for review, not automatically
+      adjusted.
+    </p>
+  }
+  <p>{{ d.as_of }} · IST · INR and whole units · {{ d.message }}</p>
+  @if (d.kind === 'forecast') {
+    <p>
+      Daily dispatches over up to 90 completed days. Mean absolute errors compare a seven-day moving
+      average with yesterday over seven held-out days. A dash means insufficient evidence.
+    </p>
+  }
+  @if (d.kind === 'people') {
+    <p>Payroll snapshots across all months, limited to permitted employees.</p>
+  }
+  @if (d.kind === 'cash') {
+    <p>
+      Review flags compare payments with three times the median for this period (at least three
+      records).
+    </p>
+  }
+  @if (totals.length) {
+    <dl class="metrics">
+      @for (pair of totals; track pair[0]) {
+        <div>
+          <dt>{{ label(pair[0]) }}</dt>
+          <dd>{{ pair[1] }}</dd>
+        </div>
+      }
+    </dl>
+  }
+  @if (d.results.length) {
+    <div class="scroll mt-4">
+      <table class="register">
+        <thead>
+          <tr>
+            @for (key of columns; track key) {
+              <th>{{ label(key) }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of d.results; track $index) {
+            <tr>
+              @for (key of columns; track key) {
+                <td>
+                  @if (key === 'source') {
+                    <button
+                      class="reference"
+                      (click)="follow.emit({ path: d.path, number: '' + row[key] })"
+                    >
+                      {{ row[key] }}
+                    </button>
+                  } @else {
+                    {{ row[key] ?? '—' }}
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+}

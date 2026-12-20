@@ -1,0 +1,564 @@
+{
+  "info": {
+    "name": "Swastik ERP through P4",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Use Collection Runner once against a fresh local demo only. Provide username and password locally. Run variables hold temporary tokens. Each new send uses a fresh key."
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:8000/api/v1"
+    }
+  ],
+  "item": [
+    {
+      "name": "Get CSRF cookie",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/auth/csrf/",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('csrf', pm.response.json().csrf);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sign in",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/auth/login/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrf}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('access', pm.response.json().access);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Read rotated CSRF",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/auth/csrf/",
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('csrf', pm.response.json().csrf);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Memberships",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/companies/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('company', pm.response.json().results[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Main branch",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/companies/{{company}}/branches/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('branch', pm.response.json().results[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Unit",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/units/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Each\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('unit', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/products/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Bottle\",\n  \"sku\": \"BOTTLE-750\",\n  \"unit\": \"{{unit}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('variant', pm.response.json().variants[0]);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Warehouse",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/warehouses/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Main\",\n  \"branch\": \"{{branch}}\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('warehouse', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Supplier",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/suppliers/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"River Works\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('supplier', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/customers/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Maple Shop\"\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('customer', pm.response.json().id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Purchase 100",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/purchase-orders/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"supplier\": \"{{supplier}}\",\n  \"warehouse\": \"{{warehouse}}\",\n  \"lines\": [\n    {\n      \"variant\": \"{{variant}}\",\n      \"quantity\": \"100\",\n      \"unit_price\": \"100.00\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('order', pm.response.json().id);",
+              "if(pm.response.code < 300) pm.variables.set('line', pm.response.json().lines[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Approve",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/purchase-orders/{{order}}/approve/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "receive 60",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/purchase-orders/{{order}}/receive/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lines\": [\n    {\n      \"order_line\": \"{{line}}\",\n      \"quantity\": \"60\"\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "receive 40",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/purchase-orders/{{order}}/receive/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lines\": [\n    {\n      \"order_line\": \"{{line}}\",\n      \"quantity\": \"40\"\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "Sell 30",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/sales-orders/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"customer\": \"{{customer}}\",\n  \"warehouse\": \"{{warehouse}}\",\n  \"lines\": [\n    {\n      \"variant\": \"{{variant}}\",\n      \"quantity\": \"30\",\n      \"unit_price\": \"150.00\"\n    }\n  ]\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if(pm.response.code < 300) pm.variables.set('order', pm.response.json().id);",
+              "if(pm.response.code < 300) pm.variables.set('line', pm.response.json().lines[0].id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Confirm",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/sales-orders/{{order}}/confirm/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    },
+    {
+      "name": "dispatch 20",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/sales-orders/{{order}}/dispatch/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lines\": [\n    {\n      \"order_line\": \"{{line}}\",\n      \"quantity\": \"20\"\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "dispatch 10",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/companies/{{company}}/sales-orders/{{order}}/dispatch/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{$guid}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"lines\": [\n    {\n      \"order_line\": \"{{line}}\",\n      \"quantity\": \"10\"\n    }\n  ]\n}"
+        }
+      }
+    },
+    {
+      "name": "Verify 70 available",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/companies/{{company}}/inventory/balances/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Stock ledger",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/companies/{{company}}/inventory/movements/",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{access}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sign out",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/auth/logout/",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-CSRFToken",
+            "value": "{{csrf}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    }
+  ]
+}

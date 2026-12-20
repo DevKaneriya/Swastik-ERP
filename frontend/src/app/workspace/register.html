@@ -1,0 +1,401 @@
+<div class="flex items-center justify-between gap-3 flex-wrap">
+  <h1>{{ screen().title }}</h1>
+  @if (!editing()) {
+    <div class="flex gap-2 flex-wrap">
+      @if (
+        path === 'audit-events' ||
+        (path === 'projects' && ['owner', 'manager'].includes(company.role))
+      ) {
+        <button (click)="edit('export')">Export CSV</button>
+      }
+      @if (path === 'journals') {
+        <button (click)="edit('close')">Lock period</button>
+      }
+      @if (canCreate) {
+        <button class="primary" [disabled]="loading()" (click)="edit()">
+          {{
+            path === 'documents'
+              ? 'Upload file'
+              : path === 'invoices'
+                ? 'Issue invoice'
+                : path === 'supplier-bills'
+                  ? 'Record bill'
+                  : path === 'payments'
+                    ? 'Record payment'
+                    : 'New entry'
+          }}
+        </button>
+      }
+      @if (report) {
+        <button (click)="load()">Refresh</button>
+      }
+    </div>
+  }
+</div>
+@if (previewUrl || previewText) {
+  <section class="border p-4 my-4">
+    <button (click)="closePreview()">Close preview</button>
+    @if (previewUrl) {
+      <img class="max-h-96 max-w-full" [src]="previewUrl" alt="File preview" />
+    } @else {
+      <pre class="whitespace-pre-wrap max-h-96 overflow-auto">{{ previewText }}</pre>
+    }
+  </section>
+}
+@if (loading()) {
+  <p role="status">Working…</p>
+}
+@if (path === 'payments' && !editing()) {
+  <app-import-products [bank]="true" (done)="notice.set($event); load()" />
+}
+@if (notice()) {
+  <p role="status">{{ notice() }}</p>
+}
+@if (editing()) {
+  <form class="editor mt-6" ngNativeValidate (ngSubmit)="submit()">
+    <h2>
+      {{ label(action || 'new entry') }}
+      {{ row?.['number'] || row?.['name'] || row?.['title'] || '' }}
+    </h2>
+    @if (path === 'preferences') {
+      <p>
+        Saving replaces your daily inbox preferences for this company. Assignment notices are
+        unaffected.
+      </p>
+    }
+    @if (action === 'close') {
+      <p>Posting dates up to and including this date will be locked. This cannot be undone here.</p>
+    }
+    @if (path === 'documents') {
+      <p>
+        Select a project or ticket for a new file, or your previous version to inherit its
+        permissions.
+      </p>
+    }
+    @if (!action && (path === 'invoices' || path === 'supplier-bills')) {
+      <p>
+        Issue all unbilled {{ path === 'invoices' ? 'dispatched' : 'received' }} lines on this
+        order.
+      </p>
+    }
+    @if (!action && path === 'supplier-bills') {
+      <label
+        >Read supplier invoice (optional, PDF, TXT, PNG or JPEG)<input
+          type="file"
+          accept=".pdf,.txt,.png,.jpg,.jpeg"
+          [disabled]="loading()"
+          (change)="extract($event)"
+      /></label>
+      @if (review) {
+        <p role="status">{{ review }}</p>
+        <label
+          ><input type="checkbox" required name="reviewed" ngModel /> I checked the order,
+          reference, due date and amount against the supplier document.</label
+        >
+      }
+    }
+    @if (!action && path === 'payslips') {
+      <p>Preparation locks the month for attendance and leave. Review pending requests first.</p>
+    }
+    @for (f of fields; track f.key) {
+      <label
+        >{{ f.label }}{{ f.optional ? ' (optional)' : '' }}
+        @if (f.type === 'account-kind') {
+          <select name="kind" required [(ngModel)]="values['kind']">
+            @for (k of ['asset', 'liability', 'equity', 'income', 'expense']; track k) {
+              <option [value]="k">{{ label(k) }}</option>
+            }
+          </select>
+        } @else if (f.type === 'priority') {
+          <select name="priority" [(ngModel)]="values[f.key]">
+            @for (level of ['low', 'normal', 'high', 'urgent']; track level) {
+              <option [value]="level">{{ label(level) }}</option>
+            }
+          </select>
+        } @else if (f.source) {
+          <select [name]="f.key" [required]="!f.optional" [(ngModel)]="values[f.key]">
+            <option value="">Select…</option>
+            @for (choice of options()[f.source]; track choice.id) {
+              <option [ngValue]="choice.id">{{ option(choice) }}</option>
+            }
+          </select>
+        } @else if (f.type === 'role') {
+          <select name="role" [(ngModel)]="values[f.key]">
+            @for (
+              role of ['employee', 'sales', 'warehouse', 'accountant', 'manager', 'hr', 'owner'];
+              track role
+            ) {
+              <option [value]="role">{{ label(role) }}</option>
+            }
+          </select>
+        } @else if (f.type === 'flag') {
+          <select [name]="f.key" [(ngModel)]="values[f.key]">
+            <option value="yes">Yes</option>
+            <option value="no">No</option>
+          </select>
+        } @else if (f.type === 'file') {
+          <input
+            required
+            type="file"
+            [accept]="path === 'photos' ? '.png,.jpeg,.jpg' : '.txt,.png,.pdf'"
+            (change)="chooseFile($event)"
+          />
+        } @else if (f.type === 'direction') {
+          <select
+            name="direction"
+            [(ngModel)]="values[f.key]"
+            (change)="allocations = [{ amount: '' }]"
+          >
+            <option value="in">Customer receipt</option>
+            <option value="out">Supplier payment</option>
+          </select>
+        } @else if (f.type === 'paid') {
+          <select name="paid" [(ngModel)]="values[f.key]">
+            <option value="yes">Paid</option>
+            <option value="no">Unpaid</option>
+          </select>
+        } @else if (f.type === 'money') {
+          <input
+            [name]="f.key"
+            required
+            inputmode="decimal"
+            pattern="[0-9]+([.][0-9]{1,2})?"
+            [(ngModel)]="values[f.key]"
+          />
+        } @else {
+          <input
+            [type]="f.type || 'text'"
+            [name]="f.key"
+            [required]="!f.optional"
+            [attr.min]="f.type === 'number' ? 0 : null"
+            [(ngModel)]="values[f.key]"
+          />
+        }
+      </label>
+    }
+    @if (!action && path === 'payments') {
+      @for (item of allocations; track item; let i = $index) {
+        <div class="fields line">
+          <label
+            >Open document<select required [name]="'invoice' + i" [(ngModel)]="item.invoice">
+              @for (doc of options()[moneySource]; track doc.id) {
+                @if (positive(doc['outstanding'])) {
+                  <option [ngValue]="doc.id">{{ option(doc) }}</option>
+                }
+              }
+            </select></label
+          ><label
+            >Allocate (INR)<input
+              required
+              [name]="'amount' + i"
+              [(ngModel)]="item.amount"
+              inputmode="decimal"
+          /></label>
+          @if (allocations.length > 1) {
+            <button type="button" (click)="allocations.splice(i, 1)">Remove</button>
+          }
+        </div>
+      }
+      <button type="button" (click)="allocations.push({ amount: '' })">Add allocation</button>
+    }
+    @if (!action && path === 'quotes') {
+      @for (line of lines; track line; let i = $index) {
+        <div class="fields line">
+          <label
+            >SKU<select required [name]="'sku' + i" [(ngModel)]="line.variant">
+              @for (v of options()['variants']; track v.id) {
+                <option [ngValue]="v.id">{{ v['sku'] }}</option>
+              }
+            </select></label
+          >
+          <label
+            >Units<input
+              type="number"
+              required
+              min="1"
+              [name]="'qty' + i"
+              [(ngModel)]="line.quantity"
+          /></label>
+          <label
+            >Unit price (INR)<input required [name]="'cost' + i" [(ngModel)]="line.unit_price"
+          /></label>
+          @if (lines.length > 1) {
+            <button type="button" (click)="lines.splice(i, 1)">Remove</button>
+          }
+        </div>
+      }
+      <button type="button" (click)="lines.push({ quantity: 1, unit_price: '' })">Add line</button>
+    }
+    <div class="flex gap-3">
+      <button class="primary" [disabled]="loading()">{{ action || 'Save' }}</button><button
+        type="button"
+        [disabled]="loading()"
+        (click)="editing.set(false); error.set('')"
+      >
+        Back
+      </button>
+    </div>
+  </form>
+} @else if (path === 'journals/dashboard') {
+  <p>Company balances · INR unless marked as units</p>
+  <dl class="metrics">
+    @for (pair of metrics(); track pair[0]) {
+      <div>
+        <dt>
+          <button class="reference" [disabled]="loading()" (click)="drill(pair[0])">
+            {{ label(pair[0]) }}
+          </button>
+        </dt>
+        <dd>
+          {{ pair[1] }}
+          {{ ['on_hand', 'available', 'in_transit'].includes(pair[0]) ? 'units' : '' }}
+        </dd>
+      </div>
+    }
+  </dl>
+  @if (selectedMetric()) {
+    <h2>{{ label(selectedMetric()) }} · source records</h2>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>Source</th>
+            <th>Detail</th>
+            <th class="num">Contribution</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of sources(); track $index) {
+            <tr>
+              <td>
+                <button
+                  class="reference"
+                  (click)="follow.emit({ path: row.path, number: row.source })"
+                >
+                  {{ row.source }}
+                </button>
+              </td>
+              <td>{{ row.detail }}</td>
+              <td class="num">{{ row.value }}</td>
+            </tr>
+          } @empty {
+            @if (!loading() && !error()) {
+              <tr>
+                <td colspan="3">No source records</td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+} @else {
+  @if (!report) {
+    <form class="tools flex gap-2" (ngSubmit)="load()">
+      <input
+        type="search"
+        aria-label="Search"
+        placeholder="Search {{ screen().title.toLowerCase() }}"
+        name="search"
+        [(ngModel)]="search"
+      /><button [disabled]="loading()">Search</button
+      ><button type="button" (click)="search = ''; load()">Reset</button>
+    </form>
+  }
+  @if (path === 'tasks') {
+    <button (click)="board = !board">{{ board ? 'List view' : 'Kanban view' }}</button>
+  }
+  @if (rows().length) {
+    @if (path === 'tasks' && board) {
+      <p>Tasks on this page</p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        @for (stage of ['open', 'done']; track stage) {
+          <section class="border rounded p-3">
+            <h2>{{ label(stage) }}</h2>
+            @for (item of rows(); track item['id']) {
+              @if (item['status'] === stage) {
+                <article class="border-t py-3">
+                  <strong>#{{ item['id'] }} · {{ item['title'] }}</strong>
+                  <p>
+                    {{ item['milestone'] }} · {{ item['priority'] }} · {{ item['assignee'] }} ·
+                    {{ item['due'] }}
+                  </p>
+                  @if (item['depends_on']) {
+                    <p>Depends on #{{ item['depends_on'] }}</p>
+                  }
+                  <p class="whitespace-pre-line">{{ item['comments'] }}</p>
+                  @for (a of actions(item); track a) {
+                    <button (click)="edit(a, item)">{{ a }}</button>
+                  }
+                </article>
+              }
+            }
+          </section>
+        }
+      </div>
+    } @else {
+      <div class="scroll">
+        <table class="register">
+          <thead>
+            <tr>
+              @for (key of screen().columns; track key) {
+                <th [class.num]="numeric(key)">{{ label(key) }}</th>
+              }
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of rows(); track $index) {
+              <tr>
+                @for (key of screen().columns; track key) {
+                  <td [class.num]="numeric(key)">
+                    @for (link of links(key, item); track $index) {
+                      <button class="reference" (click)="follow.emit(link)">
+                        {{ link.label }}
+                      </button>
+                    } @empty {
+                      {{ show(item[key]) }}
+                    }
+                  </td>
+                }
+                <td class="num">
+                  @for (a of actions(item); track a) {
+                    <button (click)="edit(a, item)">
+                      {{
+                        a === 'pdf'
+                          ? 'PDF'
+                          : a === 'reminder'
+                            ? 'Download email draft'
+                            : a === 'collection'
+                              ? 'Payment request JSON'
+                              : a
+                      }}
+                    </button>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    @if (page > 1 || more) {
+      <footer class="flex items-center justify-between">
+        <button [disabled]="page === 1" (click)="load(page - 1)">Previous</button>Page {{ page
+        }}<button [disabled]="!more" (click)="load(page + 1)">Next</button>
+      </footer>
+    }
+  } @else if (!loading() && !error()) {
+    <section class="empty">
+      <h2>{{ search ? 'No matches' : 'No ' + screen().title.toLowerCase() + ' yet' }}</h2>
+    </section>
+  }
+}
+@if (error()) {
+  <p role="alert">
+    {{ error() }}
+    @if (!editing()) {
+      <button (click)="load(page)">Retry</button>
+    }
+  </p>
+}
