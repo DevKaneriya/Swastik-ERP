@@ -179,5 +179,5 @@ PDFs locally without a browser or external service; pypdf extracts text for revi
 and verifies PDFs in tests. openpyxl writes spreadsheet exports. Waitress and
 WhiteNoise serve the application and built assets behind a TLS proxy. This is not statutory invoicing, payroll or a bank integration.
 Review opening stock before relying on migrated data: pre-batch balances are
-labelled estimates, not proof of historical picks. Back up before migration;
+labelled estimates, not proof of historical picks. Back up before making any migraitions;
 the historical movement replay is forward-only.
