@@ -38,6 +38,8 @@ export class Workspace implements OnInit {
   error = signal('');
   notice = signal('');
   search = '';
+  navigationSearch = '';
+  navigationSearchOpen = false;
   page = 1;
   private sequence = 0;
   async manifest(id: number) {
@@ -71,6 +73,20 @@ export class Workspace implements OnInit {
   }
   get owner() {
     return this.company().role === 'owner';
+  }
+  get filteredNav(): Section[] {
+    const query = this.navigationSearch.trim().toLocaleLowerCase();
+    return query
+      ? this.nav.filter((item) => `${item.title} ${item.group}`.toLocaleLowerCase().includes(query))
+      : this.nav;
+  }
+  toggleNavigationSearch(input: HTMLInputElement) {
+    this.navigationSearchOpen = !this.navigationSearchOpen;
+    if (this.navigationSearchOpen) {
+      input.focus();
+    } else {
+      this.navigationSearch = '';
+    }
   }
   get canEdit() {
     return (
