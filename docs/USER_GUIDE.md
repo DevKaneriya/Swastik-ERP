@@ -98,6 +98,8 @@ the parser is not an antivirus or OCR service.
   code. The code expires after 30 minutes. Changing or resetting the password
   invalidates old access and refresh tokens. Revoking a single refresh session
   alone does not cancel an already issued short-lived access token.
+  A browser stays signed in until it has been unused for 30 days (SESSION_DAYS).
+  Sign out on shared computers.
 - **Catalogue.** Create the units first. In Products download the CSV template,
   enter up to 100 new products and preview. Correct all flagged rows, reselect
   the file, then confirm. Import revalidates every row and never partially

@@ -1,5 +1,6 @@
 """Local settings for Swastik ERP."""
 
+from datetime import timedelta
 from pathlib import Path
 
 import environ
@@ -130,7 +131,13 @@ SPECTACULAR_SETTINGS = {
     "COMPONENT_SPLIT_REQUEST": True,
     "DESCRIPTION": "Fetch auth/csrf/ then send X-CSRFToken and cookies on login, refresh and logout. Login rotates CSRF. Sensitive records require separate access. Sales staff manage customers and sales orders; warehouse staff receive, dispatch and deliver without pricing; accountants manage finance. Send a Bearer access token. Company operations require active membership. Stock actions require Idempotency-Key. 400 validation, 401 credentials, 403 role, 404 inaccessible, 409 state conflict.",
 }
+# Each refresh rotates the token, so a browser stays signed in until it has been
+# unused for this many days. Access tokens stay short so revocation is prompt.
+SESSION_DAYS = env.int("SESSION_DAYS", default=30)
+if SESSION_DAYS < 1:
+    raise ImproperlyConfigured("SESSION_DAYS must be at least 1.")
 SIMPLE_JWT = {
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=SESSION_DAYS),
     "CHECK_REVOKE_TOKEN": True,
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,

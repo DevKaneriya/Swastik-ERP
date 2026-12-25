@@ -5,15 +5,32 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Api, Company, Master, Page, Order, Balance, Movement, Posting } from '../core/api';
 import { sections, Section, actions } from './sections';
 import { Reports } from './reports';
+import { Dashboard } from './dashboard';
 import { ImportProducts } from './import-products';
 import { Register } from './register';
 import { Screen, screens } from './operations';
 import { Edit, Editor } from './editor';
 
+/** Outline paths on a 24px grid, one per menu group. */
+const icons: Record<string, string> = {
+  Overview: 'M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z',
+  Inventory: 'm12 3 8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  Purchasing: 'M3 4h2l2.5 11h10L20 7H6M9 20h.01M16 20h.01',
+  Sales: 'M4 17l5-5 4 4 7-8M15 8h5v5',
+  'Master data': 'm12 4 9 4.5-9 4.5-9-4.5zM3 13l9 4.5 9-4.5',
+  Insights: 'M5 20v-7M12 20V4M19 20v-11',
+  Finance: 'M4 7h16v12H4zM4 7l11-3v3M15 13h5',
+  People:
+    'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-7 12-7 12 0M16 4.5a3.5 3.5 0 0 1 0 6M18 14.500c2 .8 3 2.700 3 5.500',
+  Work: 'M4 6l1.500 1.500L8 5M4 13l1.500 1.500L8 12M12 7h8M12 14h8M12 20h8',
+  Administration: 'M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4',
+};
+
 @Component({
   selector: 'app-workspace',
   imports: [
     ImportProducts,
+    Dashboard,
     Reports,
     Register,
     Editor,
@@ -39,7 +56,7 @@ export class Workspace implements OnInit {
   notice = signal('');
   search = '';
   navigationSearch = '';
-  navigationSearchOpen = false;
+  openGroup = '';
   page = 1;
   private sequence = 0;
   async manifest(id: number) {
@@ -69,7 +86,10 @@ export class Workspace implements OnInit {
       { path: 'reports', title: 'Reports', group: 'Insights' },
       ...screens.filter((s) => !s.roles || s.roles.includes(role)),
     ];
-    return [...new Set(all.map((s) => s.group))].flatMap((g) => all.filter((s) => s.group === g));
+    // Overview leads the menu and, as the first entry, is the landing screen.
+    return [...new Set(['Overview', ...all.map((s) => s.group)])].flatMap((g) =>
+      all.filter((s) => s.group === g),
+    );
   }
   get owner() {
     return this.company().role === 'owner';
@@ -80,13 +100,12 @@ export class Workspace implements OnInit {
       ? this.nav.filter((item) => `${item.title} ${item.group}`.toLocaleLowerCase().includes(query))
       : this.nav;
   }
-  toggleNavigationSearch(input: HTMLInputElement) {
-    this.navigationSearchOpen = !this.navigationSearchOpen;
-    if (this.navigationSearchOpen) {
-      input.focus();
-    } else {
-      this.navigationSearch = '';
-    }
+  get navGroups() {
+    const items = this.filteredNav;
+    return [...new Set(items.map((item) => item.group))].map((name) => {
+      const own = items.filter((item) => item.group === name);
+      return { name, icon: icons[name], items: own, paths: own.map((item) => item.path) };
+    });
   }
   get canEdit() {
     return (

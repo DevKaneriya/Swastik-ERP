@@ -1,0 +1,318 @@
+<div class="dash-head">
+  <div>
+    <h1>Overview</h1>
+    <p>Company balances in INR. Select a figure to see the records behind it.</p>
+  </div>
+  <button class="glass-button" [disabled]="loading()" (click)="load()">
+    {{ loading() ? 'Refreshing…' : 'Refresh' }}
+  </button>
+</div>
+@if (error()) {
+  <p role="alert">{{ error() }} <button (click)="load()">Retry</button></p>
+}
+
+@if (metrics()) {
+  <dl class="kpis">
+    @for (item of primary; track item.key) {
+      <div class="glass kpi" [class.active]="selected() === item.key" [style.--tint]="item.tint">
+        <dt>
+          <button (click)="drill(item.key)">{{ label(item.key) }}</button>
+        </dt>
+        <dd>{{ figure(item.key) }}</dd>
+        <dd class="kpi-note">{{ note(item) }}</dd>
+      </div>
+    }
+  </dl>
+  <dl class="glass figures">
+    @for (key of secondary; track key) {
+      <div class="kpi" [class.active]="selected() === key">
+        <dt>
+          <button (click)="drill(key)">{{ label(key) }}</button>
+        </dt>
+        <dd>{{ figure(key) }}</dd>
+      </div>
+    }
+  </dl>
+} @else if (loading()) {
+  <p role="status">Reading balances…</p>
+}
+
+@if (selected()) {
+  <section class="glass card sources" #panel>
+    <div class="card-head">
+      <h2>{{ label(selected()) }} · source records</h2>
+      <button class="glass-button" (click)="selected.set('')">Close</button>
+    </div>
+    @if (drillError()) {
+      <p role="alert">{{ drillError() }}</p>
+    } @else if (drilling()) {
+      <p role="status">Reading records…</p>
+    } @else {
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Source</th>
+              <th>Detail</th>
+              <th class="num">Contribution</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of sources(); track $index) {
+              <tr>
+                <td>
+                  <button
+                    class="reference"
+                    (click)="follow.emit({ path: row.path, number: row.source })"
+                  >
+                    {{ row.source }}
+                  </button>
+                </td>
+                <td>{{ row.detail }}</td>
+                <td class="num">{{ row.value }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3">No source records</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </section>
+}
+
+<div class="charts">
+  <section class="glass card wide">
+    <h2>Cash movement</h2>
+    <p>Payments recorded in the last six months</p>
+    @if (failed()['cash']; as message) {
+      <p role="alert">{{ message }}</p>
+    } @else if (cash(); as chart) {
+      @if (chart.data; as d) {
+        <ul class="legend">
+          <li><i [style.background]="colors.in"></i>Money in</li>
+          <li><i [style.background]="colors.out"></i>Money out</li>
+        </ul>
+        <div class="columns">
+          @for (tick of d.ticks; track tick) {
+            <div class="tick" [style.bottom.%]="(tick / d.top) * 100">
+              <span>{{ compact(tick) }}</span>
+            </div>
+          }
+          <div class="months">
+            @for (m of d.months; track m.full) {
+              @let parts =
+                [
+                  { label: 'In ' + exact(m.in), color: colors.in },
+                  { label: 'Out ' + exact(m.out), color: colors.out },
+                ];
+              <div
+                class="month"
+                tabindex="0"
+                role="img"
+                [attr.aria-label]="m.full + ': in ' + exact(m.in) + ', out ' + exact(m.out)"
+                (pointerenter)="point($event, m.full, parts)"
+                (focus)="point($event, m.full, parts)"
+                (pointerleave)="tip.set(null)"
+                (blur)="tip.set(null)"
+              >
+                <i [style.height.%]="(m.in / d.top) * 100" [style.background]="colors.in"></i>
+                <i [style.height.%]="(m.out / d.top) * 100" [style.background]="colors.out"></i>
+                <span>{{ m.name }}</span>
+              </div>
+            }
+          </div>
+        </div>
+        <ng-container *ngTemplateOutlet="data; context: { $implicit: chart.table }" />
+      } @else {
+        <p class="blank">No payments in this period. Record one to see cash move.</p>
+      }
+    } @else {
+      <div class="blank" aria-hidden="true"></div>
+    }
+  </section>
+
+  <section class="glass card">
+    <h2>Sales by product</h2>
+    <p>Invoiced value, net of returns</p>
+    @if (failed()['products']; as message) {
+      <p role="alert">{{ message }}</p>
+    } @else if (products(); as chart) {
+      @if (chart.data; as d) {
+        <div class="donut">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            @for (slice of d.slices; track slice.name) {
+              <circle
+                cx="60"
+                cy="60"
+                r="48"
+                pathLength="100"
+                [attr.stroke]="slice.color"
+                [attr.stroke-dasharray]="slice.dash"
+                [attr.stroke-dashoffset]="slice.offset"
+                (pointerenter)="
+                  point($event, slice.name, [
+                    {
+                      label: exact(slice.value) + ' · ' + slice.share.toFixed(1) + '%',
+                      color: slice.color,
+                    },
+                  ])
+                "
+                (pointerleave)="tip.set(null)"
+              />
+            }
+          </svg>
+          <div>
+            <strong>{{ compact(d.total) }}</strong><span>invoiced</span>
+          </div>
+        </div>
+        <ul class="shares">
+          @for (slice of d.slices; track slice.name) {
+            <li>
+              <i [style.background]="slice.color"></i><span>{{ slice.name }}</span>
+              <b>{{ slice.share.toFixed(1) }}%</b>
+            </li>
+          }
+        </ul>
+        <ng-container *ngTemplateOutlet="data; context: { $implicit: chart.table }" />
+      } @else {
+        <p class="blank">No invoiced sales yet. Issue an invoice to see the split.</p>
+      }
+    } @else {
+      <div class="blank" aria-hidden="true"></div>
+    }
+  </section>
+
+  <section class="glass card wide">
+    <h2>Open balances by age</h2>
+    <p>Unpaid invoices and bills by days past due, credit balances excluded</p>
+    @if (failed()['debts']; as message) {
+      <p role="alert">{{ message }}</p>
+    } @else if (debts(); as chart) {
+      <ul class="legend">
+        @for (bucket of aging; track bucket.name) {
+          <li><i [style.background]="bucket.color"></i>{{ bucket.name }}</li>
+        }
+      </ul>
+      @for (row of chart.data; track row.name) {
+        <div class="debt">
+          <div>
+            <span>{{ row.name }}</span><b>{{ exact(row.total) }}</b>
+          </div>
+          <div class="stack">
+            @for (part of row.parts; track part.name) {
+              @if (part.value > 0) {
+                @let detail = [{ label: exact(part.value), color: part.color }];
+                <i
+                  tabindex="0"
+                  role="img"
+                  [attr.aria-label]="row.name + ', ' + part.name + ': ' + exact(part.value)"
+                  [style.flex-grow]="part.value / row.total"
+                  [style.background]="part.color"
+                  (pointerenter)="point($event, part.name, detail)"
+                  (focus)="point($event, part.name, detail)"
+                  (pointerleave)="tip.set(null)"
+                  (blur)="tip.set(null)"
+                ></i>
+              }
+            }
+          </div>
+        </div>
+      }
+      <ng-container *ngTemplateOutlet="data; context: { $implicit: chart.table, open: true }" />
+    } @else {
+      <div class="blank" aria-hidden="true"></div>
+    }
+  </section>
+
+  <section class="glass card">
+    <h2>Stock by product</h2>
+    <p>Units on hand across warehouses</p>
+    @if (failed()['stock']; as message) {
+      <p role="alert">{{ message }}</p>
+    } @else if (stock(); as chart) {
+      @if (chart.data; as d) {
+        <ul class="legend">
+          <li><i [style.background]="colors.available"></i>Available</li>
+          <li><i [style.background]="colors.held"></i>Reserved or held</li>
+        </ul>
+        @for (row of d.rows; track row.sku) {
+          @let units =
+            [
+              { label: whole(row.available) + ' available', color: colors.available },
+              { label: whole(row.held) + ' reserved or held', color: colors.held },
+            ];
+          <div
+            class="debt"
+            tabindex="0"
+            role="img"
+            [attr.aria-label]="
+              row.sku + ': ' + whole(row.available) + ' available, ' + whole(row.held) + ' held'
+            "
+            (pointerenter)="point($event, row.sku, units)"
+            (focus)="point($event, row.sku, units)"
+            (pointerleave)="tip.set(null)"
+            (blur)="tip.set(null)"
+          >
+            <div>
+              <span>{{ row.sku }}</span><b>{{ whole(row.available + row.held) }}</b>
+            </div>
+            <div class="stack thin" [style.width.%]="((row.available + row.held) / d.top) * 100">
+              @if (row.available) {
+                <i [style.flex-grow]="row.available" [style.background]="colors.available"></i>
+              }
+              @if (row.held) {
+                <i [style.flex-grow]="row.held" [style.background]="colors.held"></i>
+              }
+            </div>
+          </div>
+        }
+        @if (d.more) {
+          <p>{{ d.more }} more in the data table</p>
+        }
+        <ng-container *ngTemplateOutlet="data; context: { $implicit: chart.table }" />
+      } @else {
+        <p class="blank">No stock on hand. Receive a purchase order to fill this.</p>
+      }
+    } @else {
+      <div class="blank" aria-hidden="true"></div>
+    }
+  </section>
+</div>
+
+<ng-template #data let-table let-open="open">
+  <details class="chart-data" [open]="!!open">
+    <summary>Show data</summary>
+    <div class="scroll">
+      <table>
+        <thead>
+          <tr>
+            @for (column of table.columns; track column; let first = $first) {
+              <th [class.num]="!first">{{ column }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of table.rows; track $index) {
+            <tr>
+              @for (cell of row; track $index; let first = $first) {
+                <td [class.num]="!first">{{ cell }}</td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </details>
+</ng-template>
+
+@if (tip(); as t) {
+  <div class="chart-tip" aria-hidden="true" [style.left.px]="t.x" [style.top.px]="t.y">
+    <strong>{{ t.title }}</strong>
+    @for (part of t.parts; track part.label) {
+      <span><i [style.background]="part.color"></i>{{ part.label }}</span>
+    }
+  </div>
+}

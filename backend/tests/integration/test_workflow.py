@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import pytest
 from conftest import balance
+from django.conf import settings
 from django.db import connections
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
@@ -38,6 +39,7 @@ def test_login_refresh_logout_and_csrf(owner):
     assert response.status_code == 200
     assert set(response.data) == {"access"}
     cookie = response.cookies["swastik_refresh"]
+    assert cookie["max-age"] == settings.SESSION_DAYS * 24 * 60 * 60
     assert cookie["httponly"] and cookie["samesite"] == "Strict"
     old = cookie.value
     client.credentials(HTTP_AUTHORIZATION="Bearer " + response.data["access"])

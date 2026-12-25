@@ -236,59 +236,6 @@
       </button>
     </div>
   </form>
-} @else if (path === 'journals/dashboard') {
-  <p>Company balances · INR unless marked as units</p>
-  <dl class="metrics">
-    @for (pair of metrics(); track pair[0]) {
-      <div>
-        <dt>
-          <button class="reference" [disabled]="loading()" (click)="drill(pair[0])">
-            {{ label(pair[0]) }}
-          </button>
-        </dt>
-        <dd>
-          {{ pair[1] }}
-          {{ ['on_hand', 'available', 'in_transit'].includes(pair[0]) ? 'units' : '' }}
-        </dd>
-      </div>
-    }
-  </dl>
-  @if (selectedMetric()) {
-    <h2>{{ label(selectedMetric()) }} · source records</h2>
-    <div class="scroll">
-      <table>
-        <thead>
-          <tr>
-            <th>Source</th>
-            <th>Detail</th>
-            <th class="num">Contribution</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of sources(); track $index) {
-            <tr>
-              <td>
-                <button
-                  class="reference"
-                  (click)="follow.emit({ path: row.path, number: row.source })"
-                >
-                  {{ row.source }}
-                </button>
-              </td>
-              <td>{{ row.detail }}</td>
-              <td class="num">{{ row.value }}</td>
-            </tr>
-          } @empty {
-            @if (!loading() && !error()) {
-              <tr>
-                <td colspan="3">No source records</td>
-              </tr>
-            }
-          }
-        </tbody>
-      </table>
-    </div>
-  }
 } @else {
   @if (!report) {
     <form class="tools flex gap-2" (ngSubmit)="load()">

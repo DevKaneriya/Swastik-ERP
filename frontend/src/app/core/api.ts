@@ -142,10 +142,16 @@ export class Api {
     return this.auth('accept', { code, password });
   }
   private async renew() {
-    this.renewing ??= this.auth('refresh')
+    // Rotation makes each refresh cookie single use, and tabs share the cookie.
+    // Take turns so a second tab sends the replacement, not the spent one.
+    const refresh = () => this.auth('refresh');
+    this.renewing ??= (
+      navigator.locks ? navigator.locks.request('swastik-refresh', refresh) : refresh()
+    )
       .then(() => {})
       .catch((err) => {
-        this.clear();
+        // fetch throws TypeError when the server is unreachable: still signed in.
+        if (!(err instanceof TypeError)) this.clear();
         throw err;
       })
       .finally(() => {

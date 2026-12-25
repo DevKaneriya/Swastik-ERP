@@ -49,7 +49,6 @@ export class Register implements OnInit {
   notice = signal('');
   board = false;
   rows = signal<Row[]>([]);
-  metrics = signal<[string, string][]>([]);
   more = false;
   page = 1;
   search = '';
@@ -146,24 +145,6 @@ export class Register implements OnInit {
       .filter(Boolean)
       .join(' · ');
   }
-  selectedMetric = signal('');
-  sources = signal<{ path: string; source: string; detail: string; value: string }[]>([]);
-  async drill(metric: string) {
-    this.sources.set([]);
-    this.error.set('');
-    this.selectedMetric.set(metric);
-    this.loading.set(true);
-    try {
-      const data = await this.api.scoped<{ results: ReturnType<Register['sources']> }>(
-        'journals/dashboard/?metric=' + encodeURIComponent(metric),
-      );
-      this.sources.set(data.results);
-    } catch (e) {
-      this.error.set((e as Error).message);
-    } finally {
-      this.loading.set(false);
-    }
-  }
   ngOnInit() {
     this.search = new URLSearchParams(location.search).get('search') ?? '';
     void this.load();
@@ -173,7 +154,6 @@ export class Register implements OnInit {
     this.page = page;
     this.error.set('');
     this.rows.set([]);
-    this.selectedMetric.set('');
     this.more = false;
     history.replaceState(
       null,
@@ -181,16 +161,11 @@ export class Register implements OnInit {
       '?' + new URLSearchParams({ view: this.path, search: this.search }),
     );
     try {
-      if (this.path === 'journals/dashboard') {
-        const metrics = await this.api.scoped<Record<string, string>>(this.path + '/');
-        this.metrics.set(Object.entries(metrics));
-      } else {
-        const result = await this.api.scoped<Page<Row>>(
-          this.path + '/?' + new URLSearchParams({ page: String(page), search: this.search }),
-        );
-        this.rows.set(result.results);
-        this.more = !!result.next;
-      }
+      const result = await this.api.scoped<Page<Row>>(
+        this.path + '/?' + new URLSearchParams({ page: String(page), search: this.search }),
+      );
+      this.rows.set(result.results);
+      this.more = !!result.next;
     } catch (e) {
       this.error.set((e as Error).message);
     } finally {

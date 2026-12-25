@@ -19,6 +19,12 @@ test('receive, reserve, dispatch and deliver', async ({ page }) => {
   });
   await page.goto(base);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const menu = async (group: string, name: string) => {
+    const nav = page.getByRole('navigation');
+    const toggle = nav.getByRole('button', { name: group, exact: true });
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await nav.getByRole('button', { name, exact: true }).click();
+  };
   const fill = (label: string, value: string) =>
     page.getByLabel(label, { exact: true }).fill(value);
   const choose = async (label: string, value: string) => {
@@ -33,8 +39,20 @@ test('receive, reserve, dispatch and deliver', async ({ page }) => {
   await fill('Password', process.env['DEMO_TRADERS_PASSWORD']!);
   await button('Sign in').click();
   await page.getByRole('button', { name: /Demo Traders/ }).click();
+  await expect(page.getByRole('heading', { name: 'Overview', exact: true })).toBeVisible();
+  await expect(page.getByRole('navigation').getByRole('button').first()).toHaveText('Overview');
+  await expect(page.locator('nav [aria-current=page]')).toHaveText('Overview');
+  await menu('Inventory', 'Stock balances');
   await page.getByText('No stock balances yet').waitFor();
+  await button('Inventory').click();
+  await expect(page.locator('nav [aria-expanded=true]')).toHaveCount(0);
   await capture('empty');
+  await page.getByLabel('Search navigation').fill('invoice');
+  await expect(
+    page.getByRole('navigation').getByRole('button', { name: 'Invoices' }),
+  ).toBeVisible();
+  await page.getByLabel('Search navigation').press('Escape');
+  await expect(page.locator('nav [aria-expanded=true]')).toHaveCount(0);
   for (const [name, value] of [
     ['unit', 'Each'],
     ['product', 'Bottle'],
@@ -42,7 +60,7 @@ test('receive, reserve, dispatch and deliver', async ({ page }) => {
     ['supplier', 'River Works'],
     ['customer', 'Maple Shop'],
   ]) {
-    await button(name[0].toUpperCase() + name.slice(1) + 's').click();
+    await menu('Master data', name[0].toUpperCase() + name.slice(1) + 's');
     await button('New ' + name).click();
     await fill('Name', value);
     if (name === 'product') {
@@ -55,7 +73,7 @@ test('receive, reserve, dispatch and deliver', async ({ page }) => {
   }
   async function order(purchase: boolean) {
     const type = purchase ? 'Purchase' : 'Sales';
-    await button(type + ' orders').click();
+    await menu(purchase ? 'Purchasing' : 'Sales', type + ' orders');
     await button('New ' + type.toLowerCase() + ' order').click();
     await choose(purchase ? 'Supplier' : 'Customer', purchase ? 'River Works' : 'Maple Shop');
     await choose('Warehouse', 'Main');
@@ -83,15 +101,15 @@ test('receive, reserve, dispatch and deliver', async ({ page }) => {
   await page.getByText('partly dispatched', { exact: true }).waitFor();
   await capture('partial');
   await act('dispatch', '10');
-  await button('Shipments').click();
+  await menu('Sales', 'Shipments');
   await button('Confirm delivery').first().click();
   await page.locator('.editor .primary').click();
   await expect(page.getByText('Delivered', { exact: true })).toBeVisible();
-  await button('Stock movements').click();
+  await menu('Inventory', 'Stock movements');
   await page.getByRole('button', { name: /^SH-/ }).first().click();
   await page.getByRole('button', { name: /^SO-/ }).first().click();
   await expect(page.locator('article .state')).toHaveText('dispatched');
-  await button('Invoices').click();
+  await menu('Finance', 'Invoices');
   await button('Issue invoice').click();
   await page.getByRole('combobox', { name: 'Order', exact: true }).selectOption({ index: 1 });
   await fill('Due date', '2027-01-01');
@@ -101,7 +119,7 @@ test('receive, reserve, dispatch and deliver', async ({ page }) => {
   await button('PDF').click();
   expect((await download).suggestedFilename()).toMatch(/^INV-.*[.]pdf$/);
   async function settle(reference: string, amount: string) {
-    await button('Payments').click();
+    await menu('Finance', 'Payments');
     await button('Record payment').click();
     await fill('Payment reference', reference);
     await fill('Amount (INR)', amount);
@@ -116,11 +134,11 @@ test('receive, reserve, dispatch and deliver', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Dispatch trace' })).toBeVisible();
   await page.locator('tbody button').last().click();
   await expect(page.getByRole('heading', { name: 'Goods receipts' })).toBeVisible();
-  await button('Overview').click();
-  await expect(page.getByText('2500.00', { exact: true })).toBeVisible();
+  await page.getByRole('navigation').getByRole('button', { name: 'Overview' }).click();
+  await expect(page.locator('.kpis .kpi').first().locator('dd').first()).toHaveText('₹2,500.00');
   await button('Receivable').click();
-  await expect(page.locator('tbody').getByRole('button', { name: /^INV-/ })).toBeVisible();
-  await expect(page.locator('tbody .num').first()).toHaveText('2500.00');
+  await expect(page.locator('.sources').getByRole('button', { name: /^INV-/ })).toBeVisible();
+  await expect(page.locator('.sources tbody .num').first()).toHaveText('2500.00');
   await capture('overview');
   await button('Reports').click();
   await expect(page.getByText(/1 open document/)).toBeVisible();
@@ -132,9 +150,9 @@ test('receive, reserve, dispatch and deliver', async ({ page }) => {
   await page.getByRole('button', { name: /^INV-/ }).click();
   await expect(page.getByRole('heading', { name: 'Invoices', exact: true })).toBeVisible();
   await settle('WIRE-102', '2500');
-  await button('Invoices').click();
+  await menu('Finance', 'Invoices');
   await expect(page.getByRole('cell', { name: 'paid', exact: true })).toBeVisible();
-  await button('Supplier bills').click();
+  await menu('Finance', 'Supplier bills');
   await button('Record bill').click();
   const po = await page
     .getByRole('combobox', { name: 'Order' })
@@ -152,7 +170,7 @@ test('receive, reserve, dispatch and deliver', async ({ page }) => {
   await page.getByRole('checkbox').check();
   await button('Save').click();
   await expect(page.getByRole('cell', { name: 'TEST-123' })).toBeVisible();
-  await button('Stock balances').click();
+  await menu('Inventory', 'Stock balances');
   await expect(page.locator('.available')).toHaveText('70');
   for (const width of [1440, 900, 390]) {
     await page.setViewportSize({ width, height: 850 });
@@ -165,6 +183,8 @@ test('receive, reserve, dispatch and deliver', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await button('Switch company').click();
   await page.getByRole('button', { name: /Demo Supply/ }).click();
+  await expect(page.locator('.kpis .kpi').first().locator('dd').first()).toHaveText('₹0.00');
+  await menu('Inventory', 'Stock balances');
   await expect(page.getByText('No stock balances yet')).toBeVisible();
   await expect(page.getByText('BOTTLE-750')).toHaveCount(0);
   await button('Sign out').click();

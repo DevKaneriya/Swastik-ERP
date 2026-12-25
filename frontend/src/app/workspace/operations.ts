@@ -253,7 +253,7 @@ export const screens: Screen[] = [
     stock,
     ['owner'],
   ),
-  screen('Finance', 'journals/dashboard', 'Overview', '', undefined, finance),
+  screen('Overview', 'journals/dashboard', 'Overview', '', undefined, finance),
   screen('Finance', 'invoices', 'Invoices', invoiceColumns, invoiceFields('sales-orders'), finance),
   screen(
     'Finance',

@@ -1,49 +1,59 @@
 <div class="shell">
   <aside [class.expanded]="menu">
     <div class="brand"><img src="mark.svg" alt="" width="26" height="26" />Swastik ERP</div>
-    <div class="nav-search" [class.is-open]="navigationSearchOpen">
-      <button
-        #searchToggle
-        type="button"
-        class="nav-search-toggle"
-        [attr.aria-label]="navigationSearchOpen ? 'Close menu search' : 'Open menu search'"
-        [attr.aria-expanded]="navigationSearchOpen"
-        aria-controls="navigation-search"
-        (click)="toggleNavigationSearch(navigationInput)"
-      >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-        >
-          <circle cx="11" cy="11" r="7" />
-          <path d="m16 16 4 4" />
-        </svg>
-      </button>
+    <label class="nav-search">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14m5 12 4 4" />
+      </svg>
       <input
-        #navigationInput
-        id="navigation-search"
         type="search"
         aria-label="Search navigation"
         placeholder="Search menu"
-        [attr.tabindex]="navigationSearchOpen ? null : -1"
-        [attr.aria-hidden]="!navigationSearchOpen"
-        (keydown.escape)="toggleNavigationSearch(navigationInput); searchToggle.focus()"
+        (keydown.escape)="navigationSearch = ''"
         [(ngModel)]="navigationSearch"
       />
-    </div>
+    </label>
     <nav aria-label="Operations">
-      @let visibleNav = filteredNav;
-      @for (item of visibleNav; track item.path; let i = $index) {
-        @if (item.group !== visibleNav[i - 1]?.group) {
-          <h3>{{ item.group }}</h3>
+      @for (group of navGroups; track group.name) {
+        @let open = !!navigationSearch.trim() || openGroup === group.name;
+        @let active = group.paths.includes(current().path);
+        @if (group.items.length === 1 && !navigationSearch.trim()) {
+          <button
+            class="nav-group"
+            [class.selected]="active"
+            [attr.aria-current]="active ? 'page' : null"
+            (click)="go(group.items[0])"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="group.icon" /></svg>
+            {{ group.items[0].title }}
+          </button>
+        } @else {
+          <button
+            class="nav-group"
+            [class.active]="active"
+            [attr.aria-expanded]="open"
+            (click)="openGroup = openGroup === group.name ? '' : group.name"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="group.icon" /></svg>
+            {{ group.name }}
+            <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="m9 6 6 6-6 6" />
+            </svg>
+          </button>
+          @if (open) {
+            <div class="nav-items" role="group" [attr.aria-label]="group.name">
+              @for (item of group.items; track item.path) {
+                <button
+                  [class.selected]="item.path === current().path"
+                  [attr.aria-current]="item.path === current().path ? 'page' : null"
+                  (click)="go(item)"
+                >
+                  {{ item.title }}
+                </button>
+              }
+            </div>
+          }
         }
-        <button [class.selected]="item.path === current().path" (click)="go(item)">
-          {{ item.title }}
-        </button>
       } @empty {
         <p class="nav-empty" role="status">No matching menu items.</p>
       }
@@ -60,9 +70,11 @@
     <button (click)="switchCompany.emit()">Switch company</button
     ><button (click)="signOut.emit()">Sign out</button>
   </header>
-  <main class="sheet">
+  <main class="sheet" [class.bare]="current().path === 'journals/dashboard'">
     @if (current().path === 'reports') {
       <app-reports (follow)="follow($event.path, $event.number)" />
+    } @else if (current().path === 'journals/dashboard') {
+      <app-dashboard (follow)="follow($event.path, $event.number)" />
     } @else if (operation; as panel) {
       @for (view of [panel]; track view.path) {
         <app-register [screen]="view" (follow)="follow($event.path, $event.number)" />
