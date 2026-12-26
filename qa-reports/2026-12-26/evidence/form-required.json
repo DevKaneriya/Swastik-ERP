@@ -1,0 +1,292 @@
+[
+  {
+    "tab": "Stock balances",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Stock movements",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Batches",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Dispatch trace",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Transfers",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, select-one, number; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Returns",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, number, number, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Stock counts",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, number, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Purchase orders",
+    "status": "PASS",
+    "detail": "Invalid required controls: party, warehouse, select-one, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Goods receipts",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Quote requests",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, select-one, number, date; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Supplier offers",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, select-one, text, number; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Sales orders",
+    "status": "PASS",
+    "detail": "Invalid required controls: party, warehouse, select-one, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Shipments",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Leads",
+    "status": "PASS",
+    "detail": "Invalid required controls: text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Quotes",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, select-one, date, select-one, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Products",
+    "status": "PASS",
+    "detail": "Invalid required controls: name, sku, unit; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Variants",
+    "status": "PASS",
+    "detail": "Invalid required controls: product, sku, unit; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Units",
+    "status": "PASS",
+    "detail": "Invalid required controls: name; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Warehouses",
+    "status": "PASS",
+    "detail": "Invalid required controls: name, branch; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Suppliers",
+    "status": "PASS",
+    "detail": "Invalid required controls: name; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Customers",
+    "status": "PASS",
+    "detail": "Invalid required controls: name; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Price lists",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, text, date, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Product images",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, file; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Reports",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Company settings",
+    "status": "PASS",
+    "detail": "Invalid required controls: date, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Members",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Invitations",
+    "status": "PASS",
+    "detail": "Invalid required controls: text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Audit history",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Branches",
+    "status": "PASS",
+    "detail": "Invalid required controls: text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Milestones",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, text, date; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Projects",
+    "status": "PASS",
+    "detail": "Invalid required controls: text, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Tasks",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, text, text, date; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Time entries",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, number; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Support tickets",
+    "status": "PASS",
+    "detail": "Invalid required controls: text, text, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Ticket messages",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Documents",
+    "status": "PASS",
+    "detail": "Invalid required controls: file; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Reminder preferences",
+    "status": "NOT TESTED",
+    "detail": "Form had no currently invalid required controls; no save attempted"
+  },
+  {
+    "tab": "Notifications",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Chart of accounts",
+    "status": "PASS",
+    "detail": "Invalid required controls: text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Manual entries",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, select-one, text, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Customer advances",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, text, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Monthly budgets",
+    "status": "PASS",
+    "detail": "Invalid required controls: month, text, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Recurring expenses",
+    "status": "PASS",
+    "detail": "Invalid required controls: month, text, text, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Supplier returns",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, number, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Overview",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Invoices",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, date; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Supplier bills",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, date; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Payments",
+    "status": "PASS",
+    "detail": "Invalid required controls: text, text, select-one, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Refunds",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, text, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Credit notes",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Journal",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Aging",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Expenses",
+    "status": "PASS",
+    "detail": "Invalid required controls: text, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Employees",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  },
+  {
+    "tab": "Attendance",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, datetime-local, datetime-local; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Holidays",
+    "status": "PASS",
+    "detail": "Invalid required controls: date, text; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Leave",
+    "status": "PASS",
+    "detail": "Invalid required controls: select-one, date, date; form remained: true; POSTs: 0"
+  },
+  {
+    "tab": "Payslips",
+    "status": "NOT TESTED",
+    "detail": "No eligible new-entry control visible for owner"
+  }
+]

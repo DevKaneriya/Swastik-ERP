@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="37.360" timestamp="2026-12-26T12:35:33.585956+05:30" hostname="Hemil"><testcase classname="" name="test_owner_form_required_fields" time="37.341" /></testsuite></testsuites>

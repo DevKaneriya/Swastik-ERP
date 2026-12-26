@@ -53,6 +53,8 @@ class PublicAuth(APIView):
 
 
 class Csrf(PublicAuth):
+    throttle_scope = "csrf"
+
     @extend_schema(
         responses={
             200: inline_serializer("Csrf", fields={"csrf": serializers.CharField()})
@@ -97,6 +99,8 @@ class Refresh(PublicAuth):
 
 
 class Logout(PublicAuth):
+    throttle_scope = "logout"
+
     @extend_schema(request=None, responses={204: None})
     @transaction.atomic
     def post(self, request) -> Response:

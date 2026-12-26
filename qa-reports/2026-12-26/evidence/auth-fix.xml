@@ -1,0 +1,1 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites name="pytest tests"><testsuite name="pytest" errors="0" failures="0" skipped="0" tests="1" time="20.334" timestamp="2026-12-26T12:57:07.901314+05:30" hostname="Hemil"><testcase classname="qa-reports.2026-12-26.scripts.test_auth_throttle" name="test_signout_after_shared_auth_throttle" time="20.305" /></testsuite></testsuites>

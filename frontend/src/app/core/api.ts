@@ -119,7 +119,11 @@ export class Api {
   readonly user = signal<Identity | null>(null);
   readonly company = signal<Company | null>(null);
   private async auth(action: string, body: object = {}) {
-    const csrf = await fetch('/api/v1/auth/csrf/').then((r) => r.json());
+    const cookie = document.cookie.split('; ').find((item) => item.startsWith('csrftoken='));
+    const csrf =
+      action === 'logout' && cookie
+        ? { csrf: decodeURIComponent(cookie.slice('csrftoken='.length)) }
+        : await fetch('/api/v1/auth/csrf/').then((r) => r.json());
     const response = await fetch('/api/v1/auth/' + action + '/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf.csrf },
